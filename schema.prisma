@@ -1,0 +1,160 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Paciente {
+  id                 String              @id @default(cuid())
+  nombre             String
+  apellido           String
+  dni                String?
+  fechaNacimiento    String?
+  telefono           String?
+  email              String?
+  direccion          String?
+  obraSocial         String?
+  numeroAfiliado     String?
+  plan               String?
+  contactoEmergencia String?
+  // Historia clinica
+  alergias           String?
+  medicacionActual   String?
+  antecedentes       String?
+  cirugias           String?
+  implantes          String?
+  enfermedadesCronicas String?
+  observaciones      String?
+  contadorAusencias  Int                 @default(0)
+  creadoEl           DateTime            @default(now())
+  turnos             Turno[]
+  sesiones           SesionClinica[]
+  tratamientos       Tratamiento[]
+  documentos         DocumentoPaciente[]
+  listaEspera        ListaEspera[]
+}
+
+model Profesional {
+  id           String            @id @default(cuid())
+  nombre       String
+  apellido     String
+  matricula    String?
+  especialidad String?
+  activo       Boolean           @default(true)
+  horarios     HorarioAtencion[]
+  bloqueos     BloqueoAgenda[]
+  turnos       Turno[]
+  sesiones     SesionClinica[]
+  listaEspera  ListaEspera[]
+}
+
+model Practica {
+  id              String        @id @default(cuid())
+  nombre          String
+  duracionMinutos Int
+  precio          Float?
+  activa          Boolean       @default(true)
+  turnos          Turno[]
+  listaEspera     ListaEspera[]
+}
+
+model HorarioAtencion {
+  id            String      @id @default(cuid())
+  profesionalId String
+  profesional   Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  diaSemana     Int // 0=domingo ... 6=sabado
+  horaInicio    String // "09:00"
+  horaFin       String // "13:00"
+}
+
+model BloqueoAgenda {
+  id            String      @id @default(cuid())
+  profesionalId String
+  profesional   Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  fechaInicio   String // "2026-07-01"
+  fechaFin      String // "2026-07-15"
+  motivo        String?
+}
+
+enum EstadoTurno {
+  PENDIENTE
+  CONFIRMADO
+  ATENDIDO
+  AUSENTE
+  CANCELADO
+}
+
+model Turno {
+  id            String      @id @default(cuid())
+  pacienteId    String
+  paciente      Paciente    @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  profesionalId String
+  profesional   Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  practicaId    String
+  practica      Practica    @relation(fields: [practicaId], references: [id], onDelete: Cascade)
+  fecha         String // "2026-06-15"
+  hora          String // "10:30"
+  duracion      Int
+  estado        EstadoTurno @default(PENDIENTE)
+  notas         String?
+  creadoEl      DateTime    @default(now())
+}
+
+model SesionClinica {
+  id            String       @id @default(cuid())
+  pacienteId    String
+  paciente      Paciente     @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  profesionalId String?
+  profesional   Profesional? @relation(fields: [profesionalId], references: [id], onDelete: SetNull)
+  tratamientoId String?
+  tratamiento   Tratamiento? @relation(fields: [tratamientoId], references: [id], onDelete: SetNull)
+  fecha         String
+  motivo        String?
+  evolucion     String?
+  indicaciones  String?
+  eva           Int? // escala de dolor 0-10
+  presion       String?
+  frecuencia    String?
+  temperatura   String?
+  peso          String?
+  creadoEl      DateTime     @default(now())
+}
+
+model Tratamiento {
+  id                  String          @id @default(cuid())
+  pacienteId          String
+  paciente            Paciente        @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  nombre              String
+  obraSocialAutoriza  String?
+  sesionesAutorizadas Int             @default(0)
+  activo              Boolean         @default(true)
+  creadoEl            DateTime        @default(now())
+  sesiones            SesionClinica[]
+}
+
+model DocumentoPaciente {
+  id         String   @id @default(cuid())
+  pacienteId String
+  paciente   Paciente @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  titulo     String
+  url        String?
+  notas      String?
+  creadoEl   DateTime @default(now())
+}
+
+model ListaEspera {
+  id            String      @id @default(cuid())
+  pacienteId    String
+  paciente      Paciente    @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  profesionalId String
+  profesional   Profesional @relation(fields: [profesionalId], references: [id], onDelete: Cascade)
+  practicaId    String
+  practica      Practica    @relation(fields: [practicaId], references: [id], onDelete: Cascade)
+  notas         String?
+  activa        Boolean     @default(true)
+  creadoEl      DateTime    @default(now())
+}
